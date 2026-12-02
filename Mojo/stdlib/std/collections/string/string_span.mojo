@@ -47,7 +47,7 @@ from std.sys.intrinsics import likely, unlikely
 
 from std.bit import count_trailing_zeros
 from std.bit.mask import splat
-from std.memory import unsafe_memcmp, pack_bits
+from std.memory import unsafe_memcmp, unsafe_memcpy, pack_bits
 from std.utils._nicheable import _FieldNicheable
 from std.python import ConvertibleToPython, Python, PythonObject
 from std.format._utils import _write_hex
@@ -1008,10 +1008,29 @@ struct StringSpan[origin: ImmOrigin](
         if n <= 0 or length == 0:
             return String()
 
-        var result = String(unsafe_uninit_length=n * length)
-        var bytes = result.unsafe_as_bytes_mut()
-        for i in range(n):
-            bytes[i * length : (i + 1) * length].copy_from(self.as_bytes())
+        var total = n * length
+        var result = String(unsafe_uninit_length=total)
+        # Untracked so the buffer can be copied onto itself below.
+        var ptr = result.unsafe_ptr_mut().unsafe_origin_cast[
+            MutUntrackedOrigin
+        ]()
+        unsafe_memcpy(dest=ptr, src=self.unsafe_ptr(), count=length)
+
+        # Double the copied prefix until it holds at least 4 KiB of whole
+        # repetitions, then tile that block over the rest. Short strings
+        # repeated many times take a few large copies instead of `n` tiny
+        # ones, and each copy reads from a block small enough to stay cached.
+        var block = length
+        while block < 4096 and block < total:
+            var count = min(block, total - block)
+            unsafe_memcpy(dest=ptr.unsafe_offset(block), src=ptr, count=count)
+            block += count
+
+        var filled = block
+        while filled < total:
+            var count = min(block, total - filled)
+            unsafe_memcpy(dest=ptr.unsafe_offset(filled), src=ptr, count=count)
+            filled += count
         return result^
 
     @inline(.nodebug)

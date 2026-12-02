@@ -1026,6 +1026,15 @@ def test_mul() raises:
     # A result past the inline capacity exercises the heap-allocated path.
     assert_equal(StringSpan("abcde") * 5, "abcdeabcdeabcdeabcdeabcde")
 
+    # Results past 4 KiB, from short and long pieces, match appending one
+    # repetition at a time.
+    for piece in [StringSpan("abc"), StringSpan("x") * 5000]:
+        for n in [1, 2, 1365, 1366, 1367, 3000]:
+            var expected = String()
+            for _ in range(n):
+                expected += piece
+            assert_equal(piece * n, expected)
+
 
 def test_removeprefix() raises:
     # Empty prefix returns original string unchanged.
