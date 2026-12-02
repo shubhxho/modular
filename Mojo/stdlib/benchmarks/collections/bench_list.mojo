@@ -134,6 +134,17 @@ def bench_byte_resize_fill[size: Int](mut b: Bencher) raises:
     b.iter(call_fn)
 
 
+def bench_add[size: Int](mut b: Bencher) raises:
+    var lhs = List[Int](length=black_box(size), fill=1)
+    var rhs = List[Int](length=black_box(size), fill=2)
+
+    @inline(.always)
+    def call_fn() {imm}:
+        keep(black_box(lhs) + black_box(rhs).copy())
+
+    b.iter(call_fn)
+
+
 def main() raises:
     var m = Bench(BenchConfig(min_runtime_secs=0.01, max_iters=1_000_000))
     comptime for size in SIZES:
@@ -168,5 +179,9 @@ def main() raises:
         m.bench_function(
             bench_byte_resize_fill[size],
             BenchId(String(t"byte_resize_fill/{size}")),
+        )
+        m.bench_function(
+            bench_add[size],
+            BenchId(String(t"add/{size}")),
         )
     m.dump_report()
