@@ -182,6 +182,51 @@ def bench_set_difference[size: Int](mut b: Bencher) raises:
 
 
 # ===-----------------------------------------------------------------------===#
+# Benchmark Set algebra (String keys - expensive hash)
+# ===-----------------------------------------------------------------------===#
+def make_string_halves[size: Int]() -> Tuple[Set[String], Set[String]]:
+    """Two String sets of `size` elements with 50% overlap."""
+    var s2 = Set[String]()
+    for i in range(size // 2, size // 2 + size):
+        s2.add(String("key_") + String(i))
+    return (make_string_set[size](), s2^)
+
+
+def bench_set_union_string[size: Int](mut b: Bencher) raises:
+    """Benchmark union of two String sets with 50% overlap."""
+    var s1, s2 = make_string_halves[size]()
+
+    @inline(.always)
+    def call_fn() {imm}:
+        keep(black_box(s1) | black_box(s2))
+
+    b.iter(call_fn)
+
+
+def bench_set_difference_string[size: Int](mut b: Bencher) raises:
+    """Benchmark difference of two String sets with 50% overlap."""
+    var s1, s2 = make_string_halves[size]()
+
+    @inline(.always)
+    def call_fn() {imm}:
+        keep(black_box(s1) - black_box(s2))
+
+    b.iter(call_fn)
+
+
+def bench_set_issubset_string[size: Int](mut b: Bencher) raises:
+    """Benchmark issubset of two equal String sets (full scan)."""
+    var s1 = make_string_set[size]()
+    var s2 = make_string_set[size]()
+
+    @inline(.always)
+    def call_fn() {imm}:
+        keep(black_box(s1).issubset(black_box(s2)))
+
+    b.iter(call_fn)
+
+
+# ===-----------------------------------------------------------------------===#
 # Benchmark Set.intersection_update (50% overlap, destructive)
 # ===-----------------------------------------------------------------------===#
 def bench_set_intersection_update[size: Int](mut b: Bencher) raises:
@@ -288,6 +333,18 @@ def main() raises:
         m.bench_function(
             bench_set_difference[size],
             BenchId(String("bench_set_difference[", size, "]")),
+        )
+        m.bench_function(
+            bench_set_union_string[size],
+            BenchId(String("bench_set_union_string[", size, "]")),
+        )
+        m.bench_function(
+            bench_set_difference_string[size],
+            BenchId(String("bench_set_difference_string[", size, "]")),
+        )
+        m.bench_function(
+            bench_set_issubset_string[size],
+            BenchId(String("bench_set_issubset_string[", size, "]")),
         )
         m.bench_function(
             bench_set_intersection_update[size],
