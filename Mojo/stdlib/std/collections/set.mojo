@@ -604,9 +604,7 @@ struct Set[
             this set or the `other` set.
         """
         var result = self.copy()
-        for o in other:
-            result.add(o.copy())
-
+        result.update(other)
         return result^
 
     def intersection(
@@ -645,9 +643,7 @@ struct Set[
             the `other` set.
         """
         var result = Set[Self.T, Self.H]()
-        for e in self:
-            if e not in other:
-                result.add(e.copy())
+        result._add_missing_from(self, other)
         return result^
 
     def update(
@@ -661,8 +657,9 @@ struct Set[
         Args:
             other: Another Set instance to union with this one.
         """
-        for e in other:
-            self.add(e.copy())
+        # Both sets share the hasher `H`, so `Dict.update` can reuse the
+        # hashes cached on `other`'s entries instead of rehashing each element.
+        self._data.update(other._data)
 
     def intersection_update(
         mut self, other: Self
@@ -721,8 +718,8 @@ struct Set[
         if len(self) > len(other):
             return False
 
-        for element in self:
-            if element not in other:
+        for entry in self._data.items():
+            if not other._data._find_slot(entry._hash, entry.key)[0]:
                 return False
 
         return True
@@ -758,8 +755,8 @@ struct Set[
         if len(self) < len(other):
             return False
 
-        for element in other:
-            if element not in self:
+        for entry in other._data.items():
+            if not self._data._find_slot(entry._hash, entry.key)[0]:
                 return False
 
         return True
@@ -778,16 +775,29 @@ struct Set[
             A new set containing the symmetric difference of the two sets.
         """
         var result = Set[Self.T, Self.H]()
-
-        for element in self:
-            if element not in other:
-                result.add(element.copy())
-
-        for element in other:
-            if element not in self:
-                result.add(element.copy())
-
+        result._add_missing_from(self, other)
+        result._add_missing_from(other, self)
         return result^
+
+    def _add_missing_from(
+        mut self, src: Self, exclude: Self
+    ) where conforms_to(Self.T, Copyable) and conforms_to(Self.T, Deinitable):
+        """Adds the elements of `src` that are not in `exclude`.
+
+        All three sets share the hasher `H`, so each element's cached hash is
+        reused for both the lookup and the insert.
+
+        Args:
+            src: The set to take elements from.
+            exclude: The set of elements to skip.
+        """
+        for entry in src._data.items():
+            if not exclude._data._find_slot(entry._hash, entry.key)[0]:
+                self._data._insert(
+                    DictEntry[Self.T, NoneType, Self.H](
+                        entry.key.copy(), None, unsafe_hash=entry._hash
+                    )
+                )
 
     def symmetric_difference_update(
         mut self, other: Self

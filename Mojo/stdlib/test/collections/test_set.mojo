@@ -457,6 +457,33 @@ def test_symmetric_difference_update() raises:
     assert_true(set11 == {})
 
 
+def test_algebra_string_keys() raises:
+    # The results reuse the hashes cached on the inputs, so look them up with
+    # freshly built keys to check they hash the same way.
+    var a = Set[String]("a", "b", "c")
+    var b = Set[String]("b", "c", "d")
+
+    var u = a | b
+    assert_equal(len(u), 4)
+    for k in ["a", "b", "c", "d"]:
+        assert_true(String(k) in u)
+
+    var d = a - b
+    assert_equal(len(d), 1)
+    assert_true(String("a") in d)
+
+    var x = a ^ b
+    assert_equal(len(x), 2)
+    assert_true(String("a") in x)
+    assert_true(String("d") in x)
+
+    a.update(b)
+    assert_true(a == u)
+    assert_true(b.issubset(a))
+    assert_true(a.issuperset(b))
+    assert_false(a.issubset(b))
+
+
 def test_discard() raises:
     var set1 = {1, 2, 3}
     set1.discard(2)
