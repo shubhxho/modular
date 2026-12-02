@@ -318,6 +318,18 @@ def bench_string_mul(mut b: Bencher, input: BenchInput) raises:
     b.iter(call_fn)
 
 
+def bench_string_mul_short(mut b: Bencher, input: BenchInput) raises:
+    """Repeats a 2-byte string until it is `input.length` bytes long."""
+    var items = String("ab")
+
+    @inline(.always)
+    def call_fn() {imm}:
+        var res = StringSpan(black_box(items)) * black_box(input.length // 2)
+        keep(res)
+
+    b.iter(call_fn)
+
+
 # ===-----------------------------------------------------------------------===#
 # Benchmark string _is_valid_utf8
 # ===-----------------------------------------------------------------------===#
@@ -514,6 +526,14 @@ def main() raises:
             )
             _add_bench(m, bench_write_utf8, "bench_write_utf8", input)
             _add_bench(m, bench_string_repr, "bench_string_repr", input)
+
+    for length in lengths:
+        _add_bench(
+            m,
+            bench_string_mul_short,
+            "bench_string_mul_short",
+            BenchInput(length, "", "", ""),
+        )
 
     m.bench_function(
         bench_string_join[True],
