@@ -164,6 +164,37 @@ def bench_set_intersection[size: Int](mut b: Bencher) raises:
 
 
 # ===-----------------------------------------------------------------------===#
+# Benchmark Set.intersection / isdisjoint (asymmetric: large self, small other)
+# ===-----------------------------------------------------------------------===#
+def bench_set_intersection_asymmetric[size: Int](mut b: Bencher) raises:
+    """Benchmark intersection where self has `size` elements and other has 10.
+    """
+    var s1 = make_int_set[size]()
+    var s2 = make_int_set[10]()
+
+    @inline(.always)
+    def call_fn() {imm}:
+        keep(black_box(s1) & black_box(s2))
+
+    b.iter(call_fn)
+
+
+def bench_set_isdisjoint_asymmetric[size: Int](mut b: Bencher) raises:
+    """Benchmark isdisjoint where self has `size` elements and other has 10
+    elements, none of them in self."""
+    var s1 = make_int_set[size]()
+    var s2 = Set[Int]()
+    for i in range(10):
+        s2.add(-1 - i)
+
+    @inline(.always)
+    def call_fn() {imm}:
+        keep(black_box(s1).isdisjoint(black_box(s2)))
+
+    b.iter(call_fn)
+
+
+# ===-----------------------------------------------------------------------===#
 # Benchmark Set.difference
 # ===-----------------------------------------------------------------------===#
 def bench_set_difference[size: Int](mut b: Bencher) raises:
@@ -284,6 +315,14 @@ def main() raises:
         m.bench_function(
             bench_set_intersection[size],
             BenchId(String("bench_set_intersection[", size, "]")),
+        )
+        m.bench_function(
+            bench_set_intersection_asymmetric[size],
+            BenchId(String("bench_set_intersection_asymmetric[", size, "]")),
+        )
+        m.bench_function(
+            bench_set_isdisjoint_asymmetric[size],
+            BenchId(String("bench_set_isdisjoint_asymmetric[", size, "]")),
         )
         m.bench_function(
             bench_set_difference[size],
