@@ -623,6 +623,10 @@ struct Set[
             A new set containing only the elements which appear in both
             this set and the `other` set.
         """
+        # Iterate the smaller set and look its elements up in the larger one.
+        if len(self) > len(other):
+            return other.intersection(self)
+
         var result = Set[Self.T, Self.H]()
         for v in self:
             if v in other:
@@ -738,6 +742,9 @@ struct Set[
         Returns:
             True if this set is disjoint with the `other` set, False otherwise.
         """
+        if len(self) > len(other):
+            return other.isdisjoint(self)
+
         for element in self:
             if element in other:
                 return False

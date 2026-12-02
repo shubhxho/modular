@@ -113,6 +113,8 @@ def test_intersection() raises:
     assert_equal({1, 2, 3}.intersection({1, 2, 3}), {1, 2, 3})
     assert_equal({1, 2, 3}.intersection({}), {})
     assert_equal({1, 2, 3}.intersection({3, 4}), {3})
+    assert_equal({3, 4}.intersection({1, 2, 3}), {3})
+    assert_equal({4}.intersection({1, 2, 3}), {})
 
     var x = Set[Int]()
     x &= {1, 2, 3}
@@ -325,6 +327,8 @@ def test_disjoint() raises:
     assert_true({1, 2, 3}.isdisjoint({}))
     assert_false({1, 2, 3}.isdisjoint({3}))
     assert_true({1, 2, 3}.isdisjoint({4}))
+    assert_false({3}.isdisjoint({1, 2, 3}))
+    assert_true({4}.isdisjoint({1, 2, 3}))
 
 
 def test_issuperset() raises:
