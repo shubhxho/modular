@@ -743,7 +743,10 @@ struct List[T: AnyType, /](
         Returns:
             The newly created list.
         """
-        var result = self.copy()
+        # Size the result once; copying `self` first would size it to
+        # `self.capacity()` and make `extend` reallocate.
+        var result = Self(capacity=len(self) + len(other))
+        result.extend(Span(self))
         result.extend(other^)
         return result^
 

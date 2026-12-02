@@ -1081,6 +1081,14 @@ def test_list_add() raises:
     var f = d + e^
     assert_equal(len(f), 6)
     assert_equal(String(f), "[1, 2, 3, 4, 5, 6]")
+    # The result is sized to the combined length, not grown from a copy of
+    # the left operand (which would double it to 8 here).
+    var h: List = [1, 2, 3, 4]
+    assert_equal((h + [5]).capacity(), 5)
+
+    var g = List[String]() + ["x", "y"]
+    assert_equal(String(g), "[x, y]")
+    assert_equal(len(List[String](["x"]) + []), 1)
 
     var l: List = [1, 2, 3]
     l += []
