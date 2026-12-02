@@ -1095,6 +1095,11 @@ def test_list_mult() raises:
     b = a * 3
     assert_equal(len(b), 9)
     assert_equal(String(b), "[1, 2, 3, 1, 2, 3, 1, 2, 3]")
+    assert_equal(String(a * 1), "[1, 2, 3]")
+    assert_equal(len(a * -1), 0)
+    assert_equal(len(List[Int]() * 3), 0)
+    var s: List = ["x", "y"]
+    assert_equal(String(s * 2), "[x, y, x, y]")
     a *= 2
     assert_equal(len(a), 6)
     assert_equal(String(a), "[1, 2, 3, 1, 2, 3]")

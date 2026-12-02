@@ -700,11 +700,13 @@ struct List[T: AnyType, /](
         Returns:
             The new list.
         """
-        # avoid the copy since it would be cleared immediately anyways
-        if x == 0:
+        if x <= 0:
             return Self()
-        var result = self.copy()
-        result *= x
+        # Copy straight into a result sized for all `x` repetitions, rather
+        # than copying `self` and letting `*=` copy it again and reallocate.
+        var result = Self(capacity=len(self) * x)
+        for _ in range(x):
+            result.extend(Span(self))
         return result^
 
     def __imul__(
